@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CLUTCH VR</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c01818">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#f3e9c6;font-family:system-ui,sans-serif;overflow:hidden}
+#ls{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;text-align:center}
+.logo{width:170px;height:170px;border-radius:50%;background:#000;box-shadow:0 0 50px #c00;display:flex;align-items:center;justify-content:center}
+.logo i{width:90px;height:90px;border-radius:50%;border:17px solid #f3e9c6;border-right-color:transparent;transform:rotate(-20deg);box-shadow:0 0 24px #e33}
+h1{letter-spacing:.3em;margin:22px 0 8px;font-size:2rem}
+button{background:#c01818;color:#fff;border:0;border-radius:30px;padding:14px 34px;font-size:1.1rem;margin-top:18px}
+#bar{width:240px;height:8px;background:#222;margin-top:18px;display:none}#bar b{display:block;height:100%;width:0;background:#e33}
+p{max-width:300px;opacity:.8;font-size:.9rem}
+</style></head><body>
+<div id="ls"><div class="logo"><i></i></div><h1>CLUTCH VR</h1><div id="bar"><b></b></div><p id="tx">Island survival. VR headset only.</p><button id="go">TAP TO START</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+// ---------- audio ----------
+let AC;const ac=()=>AC||(AC=new(window.AudioContext||window.webkitAudioContext)());
+function sfx(f,d=.15,ty='sine',v=.15,f2){try{const a=ac(),o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=ty;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(a.destination);o.start();o.stop(n+d)}catch(e){}}
+function music(){const sc=[110,130.8,146.8,164.8,196,220,261.6];setInterval(()=>{sfx(pick(sc)*(Math.random()<.3?2:1),2.2,'triangle',.05);if(Math.random()<.25)sfx(55,3,'sine',.07)},1700)}
+// ---------- scene ----------
+const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);ren.xr.enabled=true;document.body.appendChild(ren.domElement);
+const sc=new T.Scene();sc.background=new T.Color(0x87ceeb);sc.fog=new T.Fog(0x87ceeb,35,130);
+const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.05,300),rig=new T.Group();cam.position.y=1.6;rig.add(cam);sc.add(rig);rig.position.set(0,0,8);
+sc.add(new T.HemisphereLight(0xffffff,0x4a6b3a,1.1));const sun=new T.DirectionalLight(0xfff2cc,.8);sun.position.set(30,50,20);sc.add(sun);
+const M=c=>new T.MeshLambertMaterial({color:c}),V=()=>new T.Vector3();
+const tmp=V(),tmp2=V(),camP=V(),hp=[V(),V()],Y=V().set(0,1,0);
+const pos=(a,b)=>{const t=R(0,6.283),r=Math.sqrt(R(a*a,b*b));return[Math.cos(t)*r,Math.sin(t)*r]};
+function add(geo,col,x,y,z){const m=new T.Mesh(geo,M(col));m.position.set(x,y,z);sc.add(m);return m}
+const rot=(m,x)=>(m.rotation.x=x,m);
+rot(add(new T.CircleGeometry(48,48),0xe8d9a0,0,0,0),-1.5708);rot(add(new T.CircleGeometry(38,48),0x3f8f3a,0,.01,0),-1.5708);rot(add(new T.PlaneGeometry(700,700),0x1a8fb8,0,-.2,0),-1.5708);
+function inst(geo,n,fn){const m=new T.InstancedMesh(geo,M(0xffffff),n),d=new T.Object3D(),c=new T.Color();for(let i=0;i<n;i++){d.rotation.set(0,0,0);d.scale.set(1,1,1);fn(d,c,i);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,c)}m.instanceColor.needsUpdate=true;sc.add(m)}
+// decoration: grass, flowers, rocks, bushes, shells, driftwood, clouds
+inst(new T.ConeGeometry(.04,.5,3).translate(0,.25,0),12000,(d,c)=>{const p=pos(0,40);d.position.set(p[0],0,p[1]);d.scale.set(R(.8,1.4),R(.5,2.2),R(.8,1.4));d.rotation.set(R(-.2,.2),R(0,6),R(-.2,.2));c.setHSL(R(.22,.34),R(.5,.8),R(.25,.45))});
+inst(new T.ConeGeometry(.12,.9,4).translate(0,.45,0),500,(d,c)=>{const p=pos(0,36);d.position.set(p[0],0,p[1]);d.scale.set(R(.7,1.5),R(.7,1.4),R(.7,1.5));d.rotation.y=R(0,6);c.setHSL(R(.25,.32),.7,.3)});
+inst(new T.SphereGeometry(.07,6,5),900,(d,c)=>{const p=pos(0,36);d.position.set(p[0],.38,p[1]);c.setHex(pick([0xff3b3b,0xffe14a,0xffffff,0xb15bff,0xff8ad8,0x5ab4ff]))});
+inst(new T.CylinderGeometry(.01,.01,.38,4).translate(0,.19,0),900,(d,c)=>{const p=pos(0,36);d.position.set(p[0],0,p[1]);c.setHex(0x2f7a2a)});
+inst(new T.IcosahedronGeometry(1,0),220,(d,c)=>{const p=pos(3,44),s=R(.15,.9);d.position.set(p[0],s*.4,p[1]);d.scale.set(s,s*R(.6,1),s);d.rotation.set(R(0,3),R(0,3),0);c.setHSL(0,0,R(.3,.55))});
+inst(new T.IcosahedronGeometry(1,1),110,(d,c)=>{const p=pos(4,36),s=R(.5,1.3);d.position.set(p[0],s*.6,p[1]);d.scale.set(s,s*.8,s);c.setHSL(R(.27,.35),.6,R(.2,.3))});
+inst(new T.SphereGeometry(.07,6,4),260,(d,c)=>{const p=pos(38,47);d.position.set(p[0],.03,p[1]);d.scale.set(1,.5,1.3);d.rotation.y=R(0,6);c.setHex(pick([0xffd6e0,0xffffff,0xf5c9a0]))});
+inst(new T.CylinderGeometry(.08,.1,1.6,6),60,(d,c)=>{const p=pos(38,47);d.position.set(p[0],.1,p[1]);d.rotation.set(0,R(0,6),1.5708);c.setHex(0x9a7b55)});
+inst(new T.SphereGeometry(1,8,6),16,(d,c)=>{d.position.set(R(-90,90),R(40,60),R(-90,90));d.scale.set(R(8,16),R(2,3),R(5,9));c.setHex(0xffffff)});
+// palm trees
+const trunkG=new T.CylinderGeometry(.12,.2,5,6).translate(0,2.5,0),leafG=new T.BoxGeometry(.4,.03,2.8).translate(0,0,1.4),tm=M(0x8a6a40),lm=M(0x2e8b3a);
+for(let i=0;i<45;i++){const g=new T.Group(),p=pos(5,42);g.position.set(p[0],0,p[1]);const t=new T.Mesh(trunkG,tm);t.rotation.z=R(-.12,.12);g.add(t);const top=new T.Group();top.position.set(t.rotation.z*-5,5,0);g.add(top);
+for(let k=0;k<7;k++){const l=new T.Mesh(leafG,lm);l.rotation.set(.4,k*.9,0,'YXZ');top.add(l)}sc.add(g)}
+// ---------- items ----------
+const items=[],bx=[];
+const D={bottle:[()=>new T.CylinderGeometry(.04,.04,.2,8),0x4aa8ff],meat:[()=>new T.BoxGeometry(.14,.06,.1),0xe0707a],cooked:[()=>new T.BoxGeometry(.14,.06,.1),0x6b3a1e],coconut:[()=>new T.SphereGeometry(.1,8,6),0x5a3b1e],wood:[()=>new T.CylinderGeometry(.05,.05,.5,6),0x7a4f2a],jerky:[()=>new T.BoxGeometry(.2,.02,.06),0x4a2a1a],lettuce:[()=>new T.SphereGeometry(.1,8,6),0x7bd35a],tomato:[()=>new T.SphereGeometry(.08,8,6),0xe02b2b],beef:[()=>new T.BoxGeometry(.16,.07,.11),0xa8323a]};
+const FOOD={cooked:40,beef:35,jerky:20,lettuce:12,tomato:10,coconut:15},rg=new T.RingGeometry(.11,.15,24);
+function mk(t,x,y,z){const m=new T.Mesh(D[t][0](),M(D[t][1]));if(t==='bottle'){m.material.transparent=true;m.material.opacity=.8}if(t==='wood')m.rotation.z=1.57;m.position.set(x,y,z);
+const r=new T.Mesh(rg,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false,side:2}));r.visible=false;r.renderOrder=5;m.add(r);sc.add(m);const it={m,t,r,v:V(),held:null};items.push(it);return it}
+function kill(it){sc.remove(it.m);items.splice(items.indexOf(it),1);if(it.held)it.held.userData.held=null}
+for(let i=0;i<30;i++){const p=pos(2,42);mk('bottle',p[0],.1,p[1])}
+for(let i=0;i<24;i++){const p=pos(4,42);mk('coconut',p[0],.1,p[1])}
+for(let i=0;i<40;i++){const p=pos(3,40);mk('wood',p[0],.1,p[1])}
+// labels
+function lab(w,h,px){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d'),tx=new T.CanvasTexture(cv),s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthTest:false}));s.renderOrder=6;
+s.set=(t,col='#fff')=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,w,h);x.fillStyle=col;x.font='bold '+px+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2);tx.needsUpdate=true};return s}
+// cooking station
+add(new T.BoxGeometry(1.2,.8,.8),0x777777,2.5,.4,5);bx.push([1.9,3.1,4.6,5.4,.8]);
+const pot=add(new T.CylinderGeometry(.22,.2,.25,12),0x222222,2.5,.92,5),btn=add(new T.CylinderGeometry(.05,.05,.04,10),0xff2222,1.95,.82,5.2),fire=add(new T.ConeGeometry(.15,.35,6),0xff7a1a,2.5,.72,5);fire.material=new T.MeshBasicMaterial({color:0xff7a1a});fire.visible=false;
+const potL=lab(512,96,38);potL.scale.set(.8,.15,1);potL.position.set(2.5,1.5,5);sc.add(potL);
+const st={water:0,meat:0,on:false,t:0,cd:0};potL.set('Water 0 | Meat 0 | Stove OFF');
+// shop
+add(new T.BoxGeometry(4,1,.8),0x8a5a2b,-8,.5,4);bx.push([-10,-6,3.6,4.4,1]);add(new T.BoxGeometry(4.6,.12,1.6),0xb33,-8,3,3.8);
+const shopL=lab(768,110,34);shopL.scale.set(2.4,.35,1);shopL.position.set(-8,3.6,4);sc.add(shopL);
+const talk={Atden:['Fresh stock, friend!','Beef is good today.',"Don't starve out there."],Drew:['Lettuce keeps you alive!','Tomatoes, real cheap!','Watch out for the Watcher...'],Rockstar:['Yo! Jerky rocks!','Buy something, legend!','Prices? Rock bottom.']},thanks=['Thanks!','Pleasure!','Come again!','Rock on!'];
+function say(l){const n=pick(Object.keys(talk));shopL.set(n+': '+pick(l||talk[n]))}
+[['Atden',0x3a6ea5,-9.2],['Drew',0x4a9a4a,-8,],['Rockstar',0x9a2a9a,-6.8]].forEach(([n,c,x])=>{const g=new T.Group();g.position.set(x,0,4.9);
+const b=new T.Mesh(new T.CylinderGeometry(.25,.28,1.1,10),M(c));b.position.y=.55;g.add(b);const h=new T.Mesh(new T.SphereGeometry(.2,10,8),M(0xf0c8a0));h.position.y=1.3;g.add(h);
+if(n==='Rockstar'){const s=new T.Mesh(new T.BoxGeometry(.36,.07,.05),M(0x000000));s.position.set(0,1.33,-.19);g.add(s);const k=new T.Mesh(new T.ConeGeometry(.15,.3,5),M(0x111111));k.position.y=1.6;g.add(k)}
+if(n==='Drew'){const k=new T.Mesh(new T.CylinderGeometry(.21,.21,.1,10),M(0xcc2222));k.position.y=1.48;g.add(k)}
+const l=lab(256,64,34);l.set(n);l.scale.set(.6,.15,1);l.position.y=1.9;g.add(l);g.rotation.y=Math.PI;sc.add(g)});
+const SH=[['beef',12,-9.3],['jerky',8,-8.4],['lettuce',4,-7.6],['tomato',3,-6.8]].map(([t,p,x])=>{const m=new T.Mesh(D[t][0](),M(D[t][1]));m.position.set(x,1.15,3.8);m.scale.setScalar(1.3);sc.add(m);const l=lab(256,64,30);l.set(t+' $'+p);l.scale.set(.6,.15,1);l.position.set(x,1.55,3.8);sc.add(l);return{t,p,m}});
+// ---------- HUD, messages, logo ----------
+const hud=lab(512,96,34);hud.scale.set(.3,.056,1);let msgT=0;const msg=lab(768,96,40);msg.scale.set(.9,.11,1);msg.position.set(0,-.3,-1.2);cam.add(msg);msg.visible=false;
+const say2=(t,c)=>{msg.set(t,c);msg.visible=true;msgT=3};
+const lc=document.createElement('canvas');lc.width=512;lc.height=640;{const x=lc.getContext('2d');x.fillStyle='#000';x.beginPath();x.arc(256,256,250,0,7);x.fill();x.shadowColor='#f22';x.shadowBlur=40;x.strokeStyle='#f3e9c6';x.lineWidth=52;x.beginPath();x.arc(256,256,120,.3*Math.PI,1.75*Math.PI);x.stroke();x.shadowBlur=0;x.fillStyle='#f3e9c6';x.font='bold 90px sans-serif';x.textAlign='center';x.fillText('CLUTCH',256,600)}
+const logo=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(lc),transparent:true,depthTest:false}));logo.renderOrder=9;logo.scale.set(1.6,2,1);logo.position.set(0,1.7,5.5);sc.add(logo);let logoT=0;
+// ---------- fish hands / controllers ----------
+function fish(){const g=new T.Group(),o=M(0xff8a2b),b=new T.Mesh(new T.SphereGeometry(1,8,6),o);b.scale.set(.035,.045,.1);const t=new T.Mesh(new T.ConeGeometry(.04,.07,4),o);t.rotation.x=1.57;t.position.z=.12;g.add(b,t);
+for(const s of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(.012,6,4),M(0xffffff));e.position.set(s*.03,.02,-.07);g.add(e)}return g}
+const C=[0,1].map(i=>{const c=ren.xr.getController(i);c.userData={prev:V(),vel:V(),held:null,was:false,src:null,turn:false};c.add(fish());c.addEventListener('connected',e=>c.userData.src=e.data);rig.add(c);return c});
+C[0].add(hud);hud.position.set(0,.1,.05);
+// ---------- animals ----------
+const A=[];function animal(k){const g=new T.Group(),c={pig:0xf0a0a8,horse:0x8a5a2b,sea:0x6f6f78}[k],s={pig:1,horse:1.6,sea:1.3}[k];
+const b=new T.Mesh(new T.BoxGeometry(.5*s,.4*s,.9*s),M(c));b.position.y=.4*s;g.add(b);const h=new T.Mesh(new T.BoxGeometry(.3*s,.3*s,.35*s),M(c));h.position.set(0,.55*s,.55*s);g.add(h);
+if(k!=='sea')for(let i=0;i<4;i++){const l=new T.Mesh(new T.BoxGeometry(.1*s,.3*s,.1*s),M(c));l.position.set(i%2?.18*s:-.18*s,.15*s,i<2?.3*s:-.3*s);g.add(l)}
+const p=k==='sea'?pos(38,44):pos(4,34);g.position.set(p[0],0,p[1]);sc.add(g);A.push({g,k,hp:3,cd:0,t:0,tg:V().copy(g.position)})}
+for(let i=0;i<14;i++)animal('pig');for(let i=0;i<6;i++)animal('horse');for(let i=0;i<6;i++)animal('sea');
+// gore
+const P=[],pg=new T.BoxGeometry(.04,.04,.04),pm=new T.MeshBasicMaterial({color:0xaa0000});
+function burst(p,n){for(let i=0;i<n;i++){const m=new T.Mesh(pg,pm);m.position.copy(p);sc.add(m);P.push({m,v:V().set(R(-2,2),R(1,4),R(-2,2)),l:1.5})}}
+function splat(p){const m=rot(add(new T.CircleGeometry(R(.3,.7),12),0x7a0f0f,p.x,.03,p.z),-1.5708)}
+// watcher
+const W=new T.Group();{const b=new T.Mesh(new T.CylinderGeometry(.22,.3,3,8),M(0x050505));b.position.y=1.5;const h=new T.Mesh(new T.SphereGeometry(.25,8,6),M(0x050505));h.position.y=3.2;const e=new T.Mesh(new T.ConeGeometry(.5,.9,3),new T.MeshBasicMaterial({color:0xff0000,transparent:true,opacity:.5}));e.position.set(0,3.2,-.4);e.rotation.x=-1.57;W.add(b,h,e);sc.add(W);W.position.set(30,0,-30)}
+// ---------- building ----------
+let wood=0,coins=30,hun=100;const built={};
+function build(k){const f=tmp.set(k==='s'?0:3,0,-4).applyQuaternion(rig.quaternion).add(rig.position),g=new T.Group();g.position.set(f.x,0,f.z);
+if(k==='s'){for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const p=new T.Mesh(new T.CylinderGeometry(.07,.07,2),M(0x6b4a2a));p.position.set(x,1,z);g.add(p)}const r=new T.Mesh(new T.BoxGeometry(2.6,.1,2.6),M(0x3f7d3a));r.position.y=2.05;r.rotation.z=.12;g.add(r)}
+else{for(let i=0;i<8;i++){const r=new T.Mesh(new T.IcosahedronGeometry(.15,0),M(0x666666));r.position.set(Math.cos(i*.785)*.5,.1,Math.sin(i*.785)*.5);g.add(r)}const fl=new T.Mesh(new T.ConeGeometry(.3,.8,6),new T.MeshBasicMaterial({color:0xff7a1a}));fl.position.y=.4;g.add(fl,new T.PointLight(0xff8833,1,8));built.fl=fl}sc.add(g)}
+function eat(it){const v=FOOD[it.t];if(v){hun=Math.min(100,hun+v);kill(it);sfx(300,.2,'square',.12,500);say2('Yum! +'+v+' food','#8f8')}else if(it.t==='meat')say2('Cook it in the pot first!','#f88')}
+// ---------- update ----------
+const clk=new T.Clock();let hudT=0,wT=0,lastCD=0;
+function upd(dt){cam.getWorldPosition(camP);cam.getWorldDirection(tmp2);const fwd=tmp2.clone();
+// locomotion
+for(const c of C){const u=c.userData,gp=u.src&&u.src.gamepad;if(!gp)continue;const ax=gp.axes,x=ax[2]||ax[0]||0,y=ax[3]||ax[1]||0;
+if(u.src.handedness==='left'){if(Math.hypot(x,y)>.15){const f=fwd.clone();f.y=0;f.normalize();const r=V().crossVectors(f,Y);rig.position.addScaledVector(f,-y*2.6*dt).addScaledVector(r,x*2.6*dt);const d=Math.hypot(rig.position.x,rig.position.z);if(d>43){rig.position.x*=43/d;rig.position.z*=43/d}}}
+else{if(Math.abs(x)>.7&&!u.turn){u.turn=true;const o=V().set(cam.position.x,0,cam.position.z).applyQuaternion(rig.quaternion);rig.rotation.y-=Math.sign(x)*Math.PI/6;rig.position.add(o.sub(V().set(cam.position.x,0,cam.position.z).applyQuaternion(rig.quaternion)))}else if(Math.abs(x)<.4)u.turn=false}}
+// hands: grab / release
+C.forEach((c,i)=>{const u=c.userData,gp=u.src&&u.src.gamepad,pr=!!(gp&&gp.buttons.slice(0,2).some(b=>b&&b.pressed));c.getWorldPosition(hp[i]);u.vel.copy(hp[i]).sub(u.prev).divideScalar(Math.max(dt,.001));u.prev.copy(hp[i]);
+if(pr&&!u.was&&!u.held){let b=null,bd=1.52;for(const it of items)if(!it.held){const d=it.m.position.distanceTo(hp[i]);if(d<bd){bd=d;b=it}}
+if(b){sfx(500,.1,'sine',.12,800);if(b.t==='wood'){kill(b);wood++;say2('Wood: '+wood);if(wood>=10&&!built.s){built.s=1;build('s');say2('Shelter built!','#ff8')}if(wood>=25&&!built.f){built.f=1;build('f');say2('Campfire built!','#ff8')}}else{b.held=c;u.held=b;b.pull=bd>.2}}}
+if(!pr&&u.was&&u.held){u.held.held=null;u.held.v.copy(u.vel);u.held=null;sfx(200,.1,'sine',.1,120)}u.was=pr;
+if(u.held){const it=u.held;it.v.set(0,0,0);it.m.position.lerp(hp[i],Math.min(1,dt*(it.pull?14:45)));if(it.m.position.distanceTo(hp[i])<.06)it.pull=false;it.m.quaternion.copy(c.getWorldQuaternion(new T.Quaternion()));
+if(it.m.position.distanceTo(tmp.copy(camP).setY(camP.y-.1))<.3)eat(it)}});
+// items physics + grab rings + pot
+const fl=h=>{let r=0;for(const b of bx)if(h.x>b[0]&&h.x<b[1]&&h.z>b[2]&&h.z<b[3])r=Math.max(r,b[4]);return r};
+for(const it of items.slice()){const p=it.m.position;let md=9;hp.forEach(h=>md=Math.min(md,p.distanceTo(h)));
+it.r.visible=!it.held&&md<1.52;if(it.r.visible){it.r.lookAt(camP);it.r.scale.setScalar(md<.3?.8:1.2);it.r.material.color.setHex(md<.6?0xffe14a:0xffffff)}
+if(it.held)continue;it.v.y-=9.8*dt;p.addScaledVector(it.v,dt);const g=fl(p)+.06;if(p.y<g&&it.v.y<=0){p.y=g;it.v.multiplyScalar(.2);it.v.y=0}
+if(Math.abs(p.x-2.5)<.28&&Math.abs(p.z-5)<.28&&p.y>.85&&p.y<1.6){if(it.t==='bottle'){st.water++;coins+=2;kill(it);sfx(400,.2,'sine',.15,200)}else if(it.t==='meat'){st.meat++;kill(it);sfx(250,.15,'square',.1)}}}
+// stove button
+st.cd-=dt;hp.forEach(h=>{if(st.cd<=0&&h.distanceTo(btn.position)<.13){st.on=!st.on;st.cd=.7;fire.visible=st.on;sfx(180,.1,'square',.1)}});
+if(st.on&&st.water>0&&st.meat>0){st.t+=dt;if(st.t>6){st.t=0;st.water--;st.meat--;const c=mk('cooked',2.5,1.2,5);c.v.set(0,2,0);sfx(700,.3,'triangle',.15,900);say2('Food is cooked!','#8f8')}}
+if(fire.visible)fire.scale.y=1+Math.sin(performance.now()/90)*.2;if(built.fl)built.fl.scale.y=1+Math.sin(performance.now()/80)*.2;
+potL.set('Water '+st.water+' | Meat '+st.meat+' | Stove '+(st.on?'ON':'OFF'));
+// shop
+lastCD-=dt;SH.forEach(s=>hp.forEach((h,i)=>{if(lastCD<=0&&h.distanceTo(s.m.position)<.15){if(coins>=s.p){coins-=s.p;const n=mk(s.t,h.x,h.y,h.z);n.v.set(0,1,0);lastCD=.8;sfx(900,.15,'square',.1);say(thanks.map(t=>t))}else{lastCD=1;say2('Not enough coins!','#f88')}}}));
+wT+=dt;if(wT>7&&camP.distanceTo(shopL.position)<8){wT=0;say()}
+// animals
+for(const a of A){a.cd-=dt;a.t-=dt;if(a.t<0){a.t=R(3,7);const p=a.k==='sea'?pos(38,44):pos(4,34);a.tg.set(p[0],0,p[1])}
+tmp.copy(a.tg).sub(a.g.position);tmp.y=0;if(tmp.length()>.3){a.g.rotation.y=Math.atan2(tmp.x,tmp.z);a.g.position.addScaledVector(tmp.normalize(),dt*(a.k==='horse'?1.2:.6))}
+hp.forEach((h,i)=>{if(a.cd<=0&&C[i].userData.vel.length()>2.2&&h.distanceTo(tmp.copy(a.g.position).setY(.4))<.7){a.cd=.45;a.hp--;burst(tmp,12);sfx(120,.2,'sawtooth',.2,60);
+if(a.hp<=0){burst(tmp,30);splat(a.g.position);mk('meat',a.g.position.x,.5,a.g.position.z);coins+=6;sc.remove(a.g);A.splice(A.indexOf(a),1);say2('+6 coins, got meat!','#ff8')}}})}
+for(const q of P.slice()){q.v.y-=9.8*dt;q.m.position.addScaledVector(q.v,dt);q.l-=dt;if(q.l<0||q.m.position.y<.02){sc.remove(q.m);P.splice(P.indexOf(q),1)}}
+// watcher: moves only when not looked at
+tmp.copy(W.position).sub(camP);const wd=tmp.length();tmp.normalize();if(fwd.dot(tmp)<.3){W.position.x-=(W.position.x-rig.position.x)/wd*dt*1.2;W.position.z-=(W.position.z-rig.position.z)/wd*dt*1.2}
+W.lookAt(rig.position.x,0,rig.position.z);if(wd<1.8){say2('The Watcher got you!','#f33');sfx(60,1,'sawtooth',.3,30);rig.position.set(0,0,8);W.position.set(R(25,35),0,R(-35,-25))}
+// survival + hud
+hun-=.3*dt;if(hun<=0){hun=50;rig.position.set(0,0,8);say2('You starved... respawned','#f33')}
+hudT-=dt;if(hudT<0){hudT=.25;hud.set('Food '+Math.round(hun)+'  Coins '+coins+'  Wood '+wood)}
+if(msgT>0&&(msgT-=dt)<=0)msg.visible=false;
+logoT+=dt;if(logoT>6)logo.visible=false;else if(logoT>4)logo.material.opacity=(6-logoT)/2}
+ren.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05);upd(dt);ren.render(sc,cam)});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+ren.xr.addEventListener('sessionstart',()=>{logoT=0;logo.visible=true;logo.material.opacity=1;$('ls').style.display='none'});
+ren.xr.addEventListener('sessionend',()=>$('ls').style.display='flex');
+// ---------- loading screen ----------
+let stage=0;$('go').onclick=async()=>{if(stage===0){stage=1;ac().resume();music();try{const u=new SpeechSynthesisUtterance('CLUTCH VR loading, thank you for joining');speechSynthesis.speak(u)}catch(e){}
+$('go').style.display='none';$('bar').style.display='block';let p=0;const iv=setInterval(()=>{p+=2;$('bar').firstChild.style.width=p+'%';if(p>=100){clearInterval(iv);stage=2;$('go').style.display='inline-block';$('go').textContent='ENTER VR';$('tx').textContent='Grab items from up to 5 ft away with the grip/trigger buttons. Left stick walks, right stick turns.'}},90)}
+else if(stage===2){try{if(!navigator.xr)throw new Error('WebXR not available. Open this file in a VR headset browser over https.');ren.xr.setReferenceSpaceType('local-floor');const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await ren.xr.setSession(s)}catch(e){$('tx').textContent='Could not enter VR: '+(e&&e.message||e)}}};
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
+<head>
+  <meta charset="utf-8">
+  <title>Clutch</title>
+  <link rel="manifest" href="/manifest.json">
+</head>
